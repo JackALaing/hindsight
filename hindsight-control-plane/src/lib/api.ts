@@ -246,6 +246,9 @@ export class ControlPlaneClient {
     query_timestamp?: string;
     tags?: string[];
     tags_match?: "any" | "all" | "any_strict" | "all_strict";
+    min_score?: number;
+    min_relative_to_top?: number;
+    max_observations?: number;
   }) {
     return this.fetchApi("/api/recall", {
       method: "POST",
@@ -268,6 +271,9 @@ export class ControlPlaneClient {
     fact_types?: Array<"world" | "experience" | "observation">;
     exclude_mental_models?: boolean;
     exclude_mental_model_ids?: string[];
+    min_score?: number;
+    min_relative_to_top?: number;
+    max_observations?: number;
   }) {
     return this.fetchApi("/api/reflect", {
       method: "POST",

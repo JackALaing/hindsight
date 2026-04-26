@@ -201,7 +201,7 @@ from .response_models import RecallResult as RecallResultModel
 from .retain import bank_utils, embedding_utils
 from .retain.types import RetainContentDict
 from .search import think_utils
-from .search.reranking import CrossEncoderReranker, apply_combined_scoring
+from .search.reranking import CrossEncoderReranker, apply_combined_scoring, apply_retrieval_candidate_gates
 from .search.tags import TagGroup, TagsMatch, build_tags_where_clause
 from .task_backend import BrokerTaskBackend, SyncTaskBackend, TaskBackend
 
@@ -2542,6 +2542,9 @@ class MemoryEngine(MemoryEngineInterface):
         tag_groups: list[TagGroup] | None = None,
         created_after: datetime | None = None,
         created_before: datetime | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
         _connection_budget: int | None = None,
         _quiet: bool = False,
     ) -> RecallResultModel:
@@ -2640,6 +2643,13 @@ class MemoryEngine(MemoryEngineInterface):
         # derives from max_tokens and clamps to [recall_budget_min, recall_budget_max].
         budget_config_dict = await self._config_resolver.get_bank_config(bank_id, request_context)
         thinking_budget = _resolve_thinking_budget(budget_config_dict, budget, max_tokens)
+        effective_min_score = min_score if min_score is not None else budget_config_dict.get("recall_min_score")
+        effective_min_relative_to_top = (
+            min_relative_to_top if min_relative_to_top is not None else budget_config_dict.get("recall_min_relative_score")
+        )
+        effective_max_observations = (
+            max_observations if max_observations is not None else budget_config_dict.get("recall_max_observations", -1)
+        )
 
         # Log recall start with tags if present (skip if quiet mode for internal operations)
         if not _quiet:
@@ -3220,7 +3230,17 @@ class MemoryEngine(MemoryEngineInterface):
                 is_passthrough = ce is not None and ce.provider_name == "rrf"
                 apply_combined_scoring(scored_results, now=utcnow(), is_passthrough_reranker=is_passthrough)
                 scored_results.sort(key=lambda x: x.weight, reverse=True)
+                before_gate_count = len(scored_results)
+                scored_results = apply_retrieval_candidate_gates(
+                    scored_results,
+                    min_score=effective_min_score,
+                    min_relative_to_top=effective_min_relative_to_top,
+                    max_by_fact_type={"observation": effective_max_observations},
+                )
+                gated_count = before_gate_count - len(scored_results)
                 log_buffer.append("  [4.6] Combined scoring: ce * recency_boost(0.2) * temporal_boost(0.2)")
+                if gated_count:
+                    log_buffer.append(f"  [4.7] Retrieval gates filtered {gated_count} candidates")
 
             # Add reranked results to tracer AFTER combined scoring (so normalized values are included)
             if tracer:
@@ -5712,6 +5732,9 @@ class MemoryEngine(MemoryEngineInterface):
         recall_chunks_max_tokens_override: int | None = None,
         created_after: datetime | None = None,
         created_before: datetime | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
         _skip_span: bool = False,
     ) -> ReflectResult:
         """
@@ -5850,6 +5873,13 @@ class MemoryEngine(MemoryEngineInterface):
             if recall_chunks_max_tokens_override is not None
             else config_dict.get("recall_chunks_max_tokens", DEFAULT_RECALL_CHUNKS_MAX_TOKENS)
         )
+        effective_reflect_min_score = min_score if min_score is not None else config_dict.get("reflect_min_score")
+        effective_reflect_min_relative_to_top = (
+            min_relative_to_top if min_relative_to_top is not None else config_dict.get("reflect_min_relative_score")
+        )
+        effective_reflect_max_observations = (
+            max_observations if max_observations is not None else config_dict.get("reflect_max_observations", -1)
+        )
 
         async def search_observations_fn(q: str, max_tokens: int = 5000) -> dict[str, Any]:
             return await tool_search_observations(
@@ -5866,6 +5896,9 @@ class MemoryEngine(MemoryEngineInterface):
                 source_facts_max_tokens=reflect_source_facts_max_tokens,
                 created_after=created_after,
                 created_before=created_before,
+                min_score=effective_reflect_min_score,
+                min_relative_to_top=effective_reflect_min_relative_to_top,
+                max_observations=effective_reflect_max_observations,
             )
 
         # Determine which tools to enable based on fact_types and exclude_mental_models
@@ -5895,6 +5928,9 @@ class MemoryEngine(MemoryEngineInterface):
                 include_chunks=effective_recall_include_chunks,
                 created_after=created_after,
                 created_before=created_before,
+                min_score=effective_reflect_min_score,
+                min_relative_to_top=effective_reflect_min_relative_to_top,
+                max_observations=effective_reflect_max_observations,
             )
 
         async def expand_fn(memory_ids: list[str], depth: str) -> dict[str, Any]:

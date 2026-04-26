@@ -17,7 +17,7 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
 from hindsight_client_api.models.budget import Budget
 from hindsight_client_api.models.mental_model_trigger_input_tag_groups_inner import MentalModelTriggerInputTagGroupsInner
@@ -41,7 +41,10 @@ class ReflectRequest(BaseModel):
     fact_types: Optional[List[StrictStr]] = None
     exclude_mental_models: Optional[StrictBool] = Field(default=False, description="If true, exclude all mental models from the reflect loop (skip search_mental_models tool).")
     exclude_mental_model_ids: Optional[List[StrictStr]] = None
-    __properties: ClassVar[List[str]] = ["query", "budget", "context", "max_tokens", "include", "response_schema", "tags", "tags_match", "tag_groups", "fact_types", "exclude_mental_models", "exclude_mental_model_ids"]
+    min_score: Optional[StrictFloat] = None
+    min_relative_to_top: Optional[StrictFloat] = None
+    max_observations: Optional[StrictInt] = None
+    __properties: ClassVar[List[str]] = ["query", "budget", "context", "max_tokens", "include", "response_schema", "tags", "tags_match", "tag_groups", "fact_types", "exclude_mental_models", "exclude_mental_model_ids", "min_score", "min_relative_to_top", "max_observations"]
 
     @field_validator('tags_match')
     def tags_match_validate_enum(cls, value):
@@ -166,7 +169,10 @@ class ReflectRequest(BaseModel):
             "tag_groups": [MentalModelTriggerInputTagGroupsInner.from_dict(_item) for _item in obj["tag_groups"]] if obj.get("tag_groups") is not None else None,
             "fact_types": obj.get("fact_types"),
             "exclude_mental_models": obj.get("exclude_mental_models") if obj.get("exclude_mental_models") is not None else False,
-            "exclude_mental_model_ids": obj.get("exclude_mental_model_ids")
+            "exclude_mental_model_ids": obj.get("exclude_mental_model_ids"),
+            "min_score": obj.get("min_score"),
+            "min_relative_to_top": obj.get("min_relative_to_top"),
+            "max_observations": obj.get("max_observations")
         })
         return _obj
 

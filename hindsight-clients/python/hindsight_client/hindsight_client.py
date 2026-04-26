@@ -378,6 +378,9 @@ class Hindsight:
         tags: list[str] | None = None,
         tags_match: Literal["any", "all", "any_strict", "all_strict"] = "any",
         tag_groups: list[dict[str, Any]] | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
     ) -> RecallResponse:
         """
         Recall memories using semantic similarity (sync wrapper — prefer :meth:`arecall` in async code).
@@ -400,6 +403,9 @@ class Hindsight:
             tags_match: How to match tags - "any" (OR, includes untagged), "all" (AND, includes untagged),
                 "any_strict" (OR, excludes untagged), "all_strict" (AND, excludes untagged). Default: "any"
             tag_groups: Optional list of tag group filters for advanced boolean tag matching.
+            min_score: Optional floor on final post-combined retrieval score before token filtering.
+            min_relative_to_top: Optional relative cutoff against the top candidate score.
+            max_observations: Optional cap on observation candidates; negative or None disables it.
 
         Returns:
             RecallResponse with results, optional entities, optional chunks, optional source_facts, and optional trace
@@ -422,6 +428,9 @@ class Hindsight:
                 tags=tags,
                 tags_match=tags_match,
                 tag_groups=tag_groups,
+                min_score=min_score,
+                min_relative_to_top=min_relative_to_top,
+                max_observations=max_observations,
             )
         )
 
@@ -440,6 +449,9 @@ class Hindsight:
         fact_types: list[str] | None = None,
         exclude_mental_models: bool = False,
         exclude_mental_model_ids: list[str] | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
     ) -> ReflectResponse:
         """
         Generate a contextual answer based on bank identity and memories (sync wrapper — prefer :meth:`areflect` in async code).
@@ -482,6 +494,9 @@ class Hindsight:
                 fact_types=fact_types,
                 exclude_mental_models=exclude_mental_models,
                 exclude_mental_model_ids=exclude_mental_model_ids,
+                min_score=min_score,
+                min_relative_to_top=min_relative_to_top,
+                max_observations=max_observations,
             )
         )
 
@@ -824,6 +839,9 @@ class Hindsight:
         tags: list[str] | None = None,
         tags_match: Literal["any", "all", "any_strict", "all_strict"] = "any",
         tag_groups: list[dict[str, Any]] | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
     ) -> RecallResponse:
         """
         Recall memories using semantic similarity (async — preferred over :meth:`recall`).
@@ -850,6 +868,9 @@ class Hindsight:
                 TagGroupOr, or TagGroupNot). Example::
 
                     [{"tags": ["customer"], "match": "all"}, {"not": {"tags": ["internal"]}}]
+            min_score: Optional floor on final post-combined retrieval score before token filtering.
+            min_relative_to_top: Optional relative cutoff against the top candidate score.
+            max_observations: Optional cap on observation candidates; negative or None disables it.
 
         Returns:
             RecallResponse with results, optional entities, optional chunks, optional source_facts, and optional trace
@@ -888,6 +909,9 @@ class Hindsight:
             tags=tags,
             tags_match=tags_match,
             tag_groups=tag_groups_objs,
+            min_score=min_score,
+            min_relative_to_top=min_relative_to_top,
+            max_observations=max_observations,
         )
 
         return await self._memory_api.recall_memories(bank_id, request_obj, _request_timeout=self._timeout)
@@ -907,6 +931,9 @@ class Hindsight:
         fact_types: list[str] | None = None,
         exclude_mental_models: bool = False,
         exclude_mental_model_ids: list[str] | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
     ) -> ReflectResponse:
         """
         Generate a contextual answer based on bank identity and memories (async — preferred over :meth:`reflect`).
@@ -955,6 +982,9 @@ class Hindsight:
             fact_types=fact_types,
             exclude_mental_models=exclude_mental_models or None,
             exclude_mental_model_ids=exclude_mental_model_ids,
+            min_score=min_score,
+            min_relative_to_top=min_relative_to_top,
+            max_observations=max_observations,
         )
 
         return await self._memory_api.reflect(bank_id, request_obj, _request_timeout=self._timeout)
@@ -1247,6 +1277,13 @@ class Hindsight:
         # Reflect settings
         reflect_mission: str | None = None,
         reflect_source_facts_max_tokens: int | None = None,
+        reflect_min_score: float | None = None,
+        reflect_min_relative_score: float | None = None,
+        reflect_max_observations: int | None = None,
+        # Recall settings
+        recall_min_score: float | None = None,
+        recall_min_relative_score: float | None = None,
+        recall_max_observations: int | None = None,
         # Retain settings
         retain_mission: str | None = None,
         retain_extraction_mode: str | None = None,
@@ -1282,6 +1319,12 @@ class Hindsight:
             reflect_mission: Identity and reasoning framing for reflect().
             reflect_source_facts_max_tokens: Token budget for source facts in observation search
                 during reflect. -1 to disable (default: -1).
+            reflect_min_score: Optional floor on final post-combined retrieval score for reflect searches.
+            reflect_min_relative_score: Optional relative cutoff against the top reflect search candidate.
+            reflect_max_observations: Cap on observation candidates considered by reflect; negative disables it.
+            recall_min_score: Optional floor on final post-combined retrieval score for recall.
+            recall_min_relative_score: Optional relative cutoff against the top recall candidate.
+            recall_max_observations: Cap on returned recall observation candidates; negative disables it.
             retain_mission: Steers what gets extracted during retain().
             retain_extraction_mode: Fact extraction mode: 'concise', 'verbose', or 'custom'.
             retain_custom_instructions: Custom extraction prompt (only active when mode is 'custom').
@@ -1312,6 +1355,12 @@ class Hindsight:
             for k, v in {
                 "reflect_mission": reflect_mission,
                 "reflect_source_facts_max_tokens": reflect_source_facts_max_tokens,
+                "reflect_min_score": reflect_min_score,
+                "reflect_min_relative_score": reflect_min_relative_score,
+                "reflect_max_observations": reflect_max_observations,
+                "recall_min_score": recall_min_score,
+                "recall_min_relative_score": recall_min_relative_score,
+                "recall_max_observations": recall_max_observations,
                 "retain_mission": retain_mission,
                 "retain_extraction_mode": retain_extraction_mode,
                 "retain_custom_instructions": retain_custom_instructions,

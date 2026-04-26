@@ -17,6 +17,9 @@ export async function POST(request: NextRequest) {
       fact_types,
       exclude_mental_models,
       exclude_mental_model_ids,
+      min_score,
+      min_relative_to_top,
+      max_observations,
     } = body;
 
     const requestBody: any = {
@@ -28,6 +31,9 @@ export async function POST(request: NextRequest) {
       fact_types: fact_types || undefined,
       exclude_mental_models: exclude_mental_models || undefined,
       exclude_mental_model_ids: exclude_mental_model_ids || undefined,
+      min_score: min_score ?? undefined,
+      min_relative_to_top: min_relative_to_top ?? undefined,
+      max_observations: max_observations ?? undefined,
     };
 
     // Add include options if specified

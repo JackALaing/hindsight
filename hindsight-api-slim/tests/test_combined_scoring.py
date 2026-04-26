@@ -10,7 +10,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from hindsight_api.engine.search.reranking import apply_combined_scoring, _RECENCY_ALPHA, _TEMPORAL_ALPHA
+from hindsight_api.engine.search.reranking import (
+    _RECENCY_ALPHA,
+    _TEMPORAL_ALPHA,
+    apply_combined_scoring,
+    apply_retrieval_candidate_gates,
+)
 from hindsight_api.engine.search.types import MergedCandidate, RetrievalResult, ScoredResult
 
 UTC = timezone.utc
@@ -21,11 +26,14 @@ def _make_result(
     ce_norm: float,
     occurred_start: datetime | None = None,
     temporal_proximity: float | None = None,
+    *,
+    result_id: str = "test",
+    fact_type: str = "world",
 ) -> ScoredResult:
     retrieval = RetrievalResult(
-        id="test",
+        id=result_id,
         text="test",
-        fact_type="world",
+        fact_type=fact_type,
         occurred_start=occurred_start,
         temporal_proximity=temporal_proximity,
     )
@@ -173,3 +181,36 @@ class TestBoostFormula:
 
     def test_empty_list_is_noop(self):
         apply_combined_scoring([], now=NOW)  # must not raise
+
+
+class TestRetrievalCandidateGates:
+    def test_filters_by_min_score_after_combined_scoring(self):
+        high = _make_result(ce_norm=0.8, result_id="high")
+        high.weight = 0.8
+        low = _make_result(ce_norm=0.3, result_id="low")
+        low.weight = 0.3
+
+        gated = apply_retrieval_candidate_gates([high, low], min_score=0.5)
+
+        assert [result.id for result in gated] == ["high"]
+
+    def test_filters_relative_to_top_score(self):
+        top = _make_result(ce_norm=0.9, result_id="top")
+        top.weight = 0.9
+        close = _make_result(ce_norm=0.72, result_id="close")
+        close.weight = 0.72
+        tail = _make_result(ce_norm=0.62, result_id="tail")
+        tail.weight = 0.62
+
+        gated = apply_retrieval_candidate_gates([top, close, tail], min_relative_to_top=0.8)
+
+        assert [result.id for result in gated] == ["top", "close"]
+
+    def test_observation_cap_preserves_direct_facts(self):
+        obs1 = _make_result(ce_norm=0.9, result_id="obs1", fact_type="observation")
+        obs2 = _make_result(ce_norm=0.8, result_id="obs2", fact_type="observation")
+        world = _make_result(ce_norm=0.1, result_id="world", fact_type="world")
+
+        gated = apply_retrieval_candidate_gates([obs1, obs2, world], max_by_fact_type={"observation": 1})
+
+        assert [result.id for result in gated] == ["obs1", "world"]

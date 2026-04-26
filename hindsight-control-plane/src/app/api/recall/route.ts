@@ -16,6 +16,9 @@ export async function POST(request: NextRequest) {
       query_timestamp,
       tags,
       tags_match,
+      min_score,
+      min_relative_to_top,
+      max_observations,
     } = body;
 
     const response = await sdk.recallMemories({
@@ -31,6 +34,9 @@ export async function POST(request: NextRequest) {
         query_timestamp,
         tags,
         tags_match,
+        min_score,
+        min_relative_to_top,
+        max_observations,
       },
     });
 

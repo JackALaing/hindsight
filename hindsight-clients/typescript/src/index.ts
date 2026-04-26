@@ -302,6 +302,12 @@ export class HindsightClient {
             tags?: string[];
             /** How to match tags: 'any' (OR, includes untagged), 'all' (AND, includes untagged), 'any_strict' (OR, excludes untagged), 'all_strict' (AND, excludes untagged). Default: 'any' */
             tagsMatch?: 'any' | 'all' | 'any_strict' | 'all_strict';
+            /** Floor on final post-combined retrieval score before token filtering */
+            minScore?: number;
+            /** Keep candidates whose final score is at least this fraction of the top score */
+            minRelativeToTop?: number;
+            /** Cap observation candidates; negative or undefined disables it */
+            maxObservations?: number;
         }
     ): Promise<RecallResponse> {
         const response = await sdk.recallMemories({
@@ -321,6 +327,9 @@ export class HindsightClient {
                 },
                 tags: options?.tags,
                 tags_match: options?.tagsMatch,
+                min_score: options?.minScore,
+                min_relative_to_top: options?.minRelativeToTop,
+                max_observations: options?.maxObservations,
             },
         });
 
@@ -340,6 +349,12 @@ export class HindsightClient {
             tags?: string[];
             /** How to match tags: 'any' (OR, includes untagged), 'all' (AND, includes untagged), 'any_strict' (OR, excludes untagged), 'all_strict' (AND, excludes untagged). Default: 'any' */
             tagsMatch?: 'any' | 'all' | 'any_strict' | 'all_strict';
+            /** Floor on final post-combined retrieval score for reflect tool searches */
+            minScore?: number;
+            /** Keep reflect retrieval candidates within this fraction of the top score */
+            minRelativeToTop?: number;
+            /** Cap observation candidates considered by reflect */
+            maxObservations?: number;
         }
     ): Promise<ReflectResponse> {
         const response = await sdk.reflect({
@@ -351,6 +366,9 @@ export class HindsightClient {
                 budget: options?.budget || 'low',
                 tags: options?.tags,
                 tags_match: options?.tagsMatch,
+                min_score: options?.minScore,
+                min_relative_to_top: options?.minRelativeToTop,
+                max_observations: options?.maxObservations,
             },
         });
 

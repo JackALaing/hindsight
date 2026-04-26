@@ -539,6 +539,42 @@ export type BankTemplateConfig = {
    */
   reflect_source_facts_max_tokens?: number | null;
   /**
+   * Recall Min Score
+   *
+   * Min final score for recall candidates
+   */
+  recall_min_score?: number | null;
+  /**
+   * Recall Min Relative Score
+   *
+   * Min recall score relative to top result
+   */
+  recall_min_relative_score?: number | null;
+  /**
+   * Recall Max Observations
+   *
+   * Max observation candidates returned by recall
+   */
+  recall_max_observations?: number | null;
+  /**
+   * Reflect Min Score
+   *
+   * Min final score for reflect retrieval candidates
+   */
+  reflect_min_score?: number | null;
+  /**
+   * Reflect Min Relative Score
+   *
+   * Min reflect retrieval score relative to top result
+   */
+  reflect_min_relative_score?: number | null;
+  /**
+   * Reflect Max Observations
+   *
+   * Max observation candidates considered by reflect
+   */
+  reflect_max_observations?: number | null;
+  /**
    * Llm Gemini Safety Settings
    *
    * Per-bank Gemini/VertexAI safety filter settings
@@ -2341,6 +2377,24 @@ export type RecallRequest = {
   tag_groups?: Array<
     TagGroupLeaf | TagGroupAndInput | TagGroupOrInput | TagGroupNotInput
   > | null;
+  /**
+   * Min Score
+   *
+   * Optional floor on final post-combined retrieval score before token filtering.
+   */
+  min_score?: number | null;
+  /**
+   * Min Relative To Top
+   *
+   * Optional relative cutoff; keep only candidates whose final score is at least this fraction of the top score.
+   */
+  min_relative_to_top?: number | null;
+  /**
+   * Max Observations
+   *
+   * Optional cap on returned observation candidates; negative or null disables the cap.
+   */
+  max_observations?: number | null;
 };
 
 /**
@@ -2682,6 +2736,24 @@ export type ReflectRequest = {
    * Exclude specific mental models by ID from the reflect loop.
    */
   exclude_mental_model_ids?: Array<string> | null;
+  /**
+   * Min Score
+   *
+   * Optional floor on final post-combined retrieval score for reflect tool searches.
+   */
+  min_score?: number | null;
+  /**
+   * Min Relative To Top
+   *
+   * Optional relative cutoff for reflect tool searches; keep candidates within this fraction of the top score.
+   */
+  min_relative_to_top?: number | null;
+  /**
+   * Max Observations
+   *
+   * Optional cap on observation candidates considered by reflect; negative or null disables the cap.
+   */
+  max_observations?: number | null;
 };
 
 /**

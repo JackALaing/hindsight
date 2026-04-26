@@ -130,6 +130,47 @@ def apply_combined_scoring(
         sr.weight = sr.combined_score
 
 
+def apply_retrieval_candidate_gates(
+    scored_results: list[ScoredResult],
+    *,
+    min_score: float | None = None,
+    min_relative_to_top: float | None = None,
+    max_by_fact_type: dict[str, int] | None = None,
+) -> list[ScoredResult]:
+    """Filter ranked retrieval candidates after combined scoring.
+
+    The gates are intentionally query-agnostic: they operate only on final
+    candidate scores and fact-type caps, without interpreting user intent.
+    ``scored_results`` is expected to already be ordered by ``weight``
+    descending, and that order is preserved.
+    """
+    results = scored_results
+
+    if min_score is not None:
+        results = [result for result in results if result.weight >= min_score]
+
+    if min_relative_to_top is not None and results:
+        top_score = results[0].weight
+        cutoff = (top_score * min_relative_to_top) - 1e-12
+        results = [result for result in results if result.weight >= cutoff]
+
+    if max_by_fact_type:
+        counts: dict[str, int] = {}
+        capped: list[ScoredResult] = []
+        for result in results:
+            fact_type = result.retrieval.fact_type
+            max_count = max_by_fact_type.get(fact_type)
+            if max_count is not None and max_count >= 0:
+                count = counts.get(fact_type, 0)
+                if count >= max_count:
+                    continue
+                counts[fact_type] = count + 1
+            capped.append(result)
+        results = capped
+
+    return results
+
+
 class CrossEncoderReranker:
     """
     Neural reranking using a cross-encoder model.

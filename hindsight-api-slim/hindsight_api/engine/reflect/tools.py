@@ -137,6 +137,9 @@ async def tool_search_observations(
     source_facts_max_tokens: int = -1,
     created_after: datetime | None = None,
     created_before: datetime | None = None,
+    min_score: float | None = None,
+    min_relative_to_top: float | None = None,
+    max_observations: int | None = None,
 ) -> dict[str, Any]:
     """
     Search consolidated observations using recall.
@@ -182,6 +185,9 @@ async def tool_search_observations(
         include_source_facts=include_source_facts,
         created_after=created_after,
         created_before=created_before,
+        min_score=min_score,
+        min_relative_to_top=min_relative_to_top,
+        max_observations=max_observations,
         _connection_budget=1,
         _quiet=True,
         **recall_kwargs,
@@ -220,6 +226,9 @@ async def tool_recall(
     include_chunks: bool = True,
     created_after: datetime | None = None,
     created_before: datetime | None = None,
+    min_score: float | None = None,
+    min_relative_to_top: float | None = None,
+    max_observations: int | None = None,
 ) -> dict[str, Any]:
     """
     Search memories using TEMPR retrieval.
@@ -258,6 +267,9 @@ async def tool_recall(
         tag_groups=tag_groups,
         created_after=created_after,
         created_before=created_before,
+        min_score=min_score,
+        min_relative_to_top=min_relative_to_top,
+        max_observations=max_observations,
         _connection_budget=connection_budget,
         _quiet=True,  # Suppress logging for internal operations
         include_chunks=include_chunks,

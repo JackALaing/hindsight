@@ -171,6 +171,18 @@ class RecallRequest(BaseModel):
         description="Compound tag filter using boolean groups. Groups in the list are AND-ed. "
         "Each group is a leaf {tags, match} or compound {and: [...]}, {or: [...]}, {not: ...}.",
     )
+    min_score: float | None = Field(
+        default=None,
+        description="Optional floor on final post-combined retrieval score before token filtering.",
+    )
+    min_relative_to_top: float | None = Field(
+        default=None,
+        description="Optional relative cutoff; keep only candidates whose final score is at least this fraction of the top score.",
+    )
+    max_observations: int | None = Field(
+        default=None,
+        description="Optional cap on returned observation candidates; negative or null disables the cap.",
+    )
 
     @field_validator("query")
     @classmethod
@@ -757,6 +769,18 @@ class ReflectRequest(BaseModel):
     exclude_mental_model_ids: list[str] | None = Field(
         default=None,
         description="Exclude specific mental models by ID from the reflect loop.",
+    )
+    min_score: float | None = Field(
+        default=None,
+        description="Optional floor on final post-combined retrieval score for reflect tool searches.",
+    )
+    min_relative_to_top: float | None = Field(
+        default=None,
+        description="Optional relative cutoff for reflect tool searches; keep candidates within this fraction of the top score.",
+    )
+    max_observations: int | None = Field(
+        default=None,
+        description="Optional cap on observation candidates considered by reflect; negative or null disables the cap.",
     )
 
     @field_validator("fact_types")
@@ -1827,6 +1851,12 @@ class BankTemplateConfig(BaseModel):
     reflect_source_facts_max_tokens: int | None = Field(
         default=None, description="Max tokens of source facts per reflect call"
     )
+    recall_min_score: float | None = Field(default=None, description="Min final score for recall candidates")
+    recall_min_relative_score: float | None = Field(default=None, description="Min recall score relative to top result")
+    recall_max_observations: int | None = Field(default=None, description="Max observation candidates returned by recall")
+    reflect_min_score: float | None = Field(default=None, description="Min final score for reflect retrieval candidates")
+    reflect_min_relative_score: float | None = Field(default=None, description="Min reflect retrieval score relative to top result")
+    reflect_max_observations: int | None = Field(default=None, description="Max observation candidates considered by reflect")
     llm_gemini_safety_settings: list | None = Field(
         default=None, description="Per-bank Gemini/VertexAI safety filter settings"
     )
@@ -3190,6 +3220,9 @@ def _register_routes(app: FastAPI):
                     tags=request.tags,
                     tags_match=request.tags_match,
                     tag_groups=request.tag_groups,
+                    min_score=request.min_score,
+                    min_relative_to_top=request.min_relative_to_top,
+                    max_observations=request.max_observations,
                 )
 
             # Convert core MemoryFact objects to API RecallResult objects (excluding internal metrics)
@@ -3331,6 +3364,9 @@ def _register_routes(app: FastAPI):
                     fact_types=request.fact_types,
                     exclude_mental_models=request.exclude_mental_models,
                     exclude_mental_model_ids=request.exclude_mental_model_ids,
+                    min_score=request.min_score,
+                    min_relative_to_top=request.min_relative_to_top,
+                    max_observations=request.max_observations,
                 )
 
             # Build based_on (memories + mental_models + directives) if facts are requested

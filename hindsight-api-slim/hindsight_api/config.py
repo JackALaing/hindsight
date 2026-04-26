@@ -409,6 +409,12 @@ ENV_REFLECT_SOURCE_FACTS_MAX_TOKENS = "HINDSIGHT_API_REFLECT_SOURCE_FACTS_MAX_TO
 ENV_RECALL_INCLUDE_CHUNKS = "HINDSIGHT_API_RECALL_INCLUDE_CHUNKS"
 ENV_RECALL_MAX_TOKENS = "HINDSIGHT_API_RECALL_MAX_TOKENS"
 ENV_RECALL_CHUNKS_MAX_TOKENS = "HINDSIGHT_API_RECALL_CHUNKS_MAX_TOKENS"
+ENV_RECALL_MIN_SCORE = "HINDSIGHT_API_RECALL_MIN_SCORE"
+ENV_RECALL_MIN_RELATIVE_SCORE = "HINDSIGHT_API_RECALL_MIN_RELATIVE_SCORE"
+ENV_RECALL_MAX_OBSERVATIONS = "HINDSIGHT_API_RECALL_MAX_OBSERVATIONS"
+ENV_REFLECT_MIN_SCORE = "HINDSIGHT_API_REFLECT_MIN_SCORE"
+ENV_REFLECT_MIN_RELATIVE_SCORE = "HINDSIGHT_API_REFLECT_MIN_RELATIVE_SCORE"
+ENV_REFLECT_MAX_OBSERVATIONS = "HINDSIGHT_API_REFLECT_MAX_OBSERVATIONS"
 
 # Recall budget mapping (budget enum -> thinking_budget integer)
 ENV_RECALL_BUDGET_FUNCTION = "HINDSIGHT_API_RECALL_BUDGET_FUNCTION"
@@ -628,8 +634,14 @@ DEFAULT_REFLECT_MAX_CONTEXT_TOKENS = 100_000  # Max accumulated context tokens b
 DEFAULT_REFLECT_WALL_TIMEOUT = 300  # Wall-clock timeout in seconds for the entire reflect operation (5 minutes)
 DEFAULT_REFLECT_SOURCE_FACTS_MAX_TOKENS = -1  # Token budget for source facts in search_observations (-1 = disabled)
 DEFAULT_RECALL_INCLUDE_CHUNKS = True  # Whether internal recall (e.g. mental model refresh) returns raw chunks
-DEFAULT_RECALL_MAX_TOKENS = 2048  # Token budget for facts returned by internal recall
-DEFAULT_RECALL_CHUNKS_MAX_TOKENS = 1000  # Token budget for raw chunks returned by internal recall
+DEFAULT_RECALL_MAX_TOKENS = 6000  # Token budget for facts returned by internal recall
+DEFAULT_RECALL_CHUNKS_MAX_TOKENS = 16000  # Token budget for raw chunks returned by internal recall
+DEFAULT_RECALL_MIN_SCORE = None  # Disabled by default; filters final post-combined retrieval score when set
+DEFAULT_RECALL_MIN_RELATIVE_SCORE = None  # Disabled by default; keeps candidates within this fraction of top score
+DEFAULT_RECALL_MAX_OBSERVATIONS = -1  # Disabled by default; caps observation candidates when >= 0
+DEFAULT_REFLECT_MIN_SCORE = None  # Disabled by default; filters reflect tool recall/search final scores when set
+DEFAULT_REFLECT_MIN_RELATIVE_SCORE = None  # Disabled by default; keeps reflect candidates within this fraction of top score
+DEFAULT_REFLECT_MAX_OBSERVATIONS = -1  # Disabled by default; caps observation candidates in reflect when >= 0
 
 # Recall budget mapping
 # "fixed": thinking_budget = recall_budget_fixed_<level> (preserves legacy behavior)
@@ -1039,6 +1051,12 @@ class HindsightConfig:
     recall_include_chunks: bool
     recall_max_tokens: int
     recall_chunks_max_tokens: int
+    recall_min_score: float | None
+    recall_min_relative_score: float | None
+    recall_max_observations: int
+    reflect_min_score: float | None
+    reflect_min_relative_score: float | None
+    reflect_max_observations: int
 
     # Recall budget mapping: how the Budget enum (LOW/MID/HIGH) maps to thinking_budget integer.
     # function="fixed": use the recall_budget_fixed_* values directly (legacy behavior).
@@ -1177,6 +1195,12 @@ class HindsightConfig:
         "recall_include_chunks",
         "recall_max_tokens",
         "recall_chunks_max_tokens",
+        "recall_min_score",
+        "recall_min_relative_score",
+        "recall_max_observations",
+        "reflect_min_score",
+        "reflect_min_relative_score",
+        "reflect_max_observations",
         # Recall budget mapping (Budget enum -> thinking_budget integer)
         "recall_budget_function",
         "recall_budget_fixed_low",
@@ -1716,6 +1740,24 @@ class HindsightConfig:
             recall_max_tokens=int(os.getenv(ENV_RECALL_MAX_TOKENS, str(DEFAULT_RECALL_MAX_TOKENS))),
             recall_chunks_max_tokens=int(
                 os.getenv(ENV_RECALL_CHUNKS_MAX_TOKENS, str(DEFAULT_RECALL_CHUNKS_MAX_TOKENS))
+            ),
+            recall_min_score=float(os.getenv(ENV_RECALL_MIN_SCORE))
+            if os.getenv(ENV_RECALL_MIN_SCORE) not in (None, "")
+            else DEFAULT_RECALL_MIN_SCORE,
+            recall_min_relative_score=float(os.getenv(ENV_RECALL_MIN_RELATIVE_SCORE))
+            if os.getenv(ENV_RECALL_MIN_RELATIVE_SCORE) not in (None, "")
+            else DEFAULT_RECALL_MIN_RELATIVE_SCORE,
+            recall_max_observations=int(
+                os.getenv(ENV_RECALL_MAX_OBSERVATIONS, str(DEFAULT_RECALL_MAX_OBSERVATIONS))
+            ),
+            reflect_min_score=float(os.getenv(ENV_REFLECT_MIN_SCORE))
+            if os.getenv(ENV_REFLECT_MIN_SCORE) not in (None, "")
+            else DEFAULT_REFLECT_MIN_SCORE,
+            reflect_min_relative_score=float(os.getenv(ENV_REFLECT_MIN_RELATIVE_SCORE))
+            if os.getenv(ENV_REFLECT_MIN_RELATIVE_SCORE) not in (None, "")
+            else DEFAULT_REFLECT_MIN_RELATIVE_SCORE,
+            reflect_max_observations=int(
+                os.getenv(ENV_REFLECT_MAX_OBSERVATIONS, str(DEFAULT_REFLECT_MAX_OBSERVATIONS))
             ),
             recall_budget_function=_validate_recall_budget_function(
                 os.getenv(ENV_RECALL_BUDGET_FUNCTION, DEFAULT_RECALL_BUDGET_FUNCTION)

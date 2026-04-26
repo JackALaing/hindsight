@@ -81,6 +81,9 @@ class MemoryEngineInterface(ABC):
         max_entity_tokens: int = 500,
         include_chunks: bool = False,
         max_chunk_tokens: int = 8192,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
         request_context: "RequestContext",
     ) -> "RecallResult":
         """
@@ -115,6 +118,9 @@ class MemoryEngineInterface(ABC):
         context: str | None = None,
         max_tokens: int = 4096,
         response_schema: dict | None = None,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
         request_context: "RequestContext",
     ) -> "ReflectResult":
         """
