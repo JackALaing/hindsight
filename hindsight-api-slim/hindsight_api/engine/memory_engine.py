@@ -2704,6 +2704,9 @@ class MemoryEngine(MemoryEngineInterface):
                             include_source_facts=include_source_facts,
                             max_source_facts_tokens=max_source_facts_tokens,
                             max_source_facts_tokens_per_observation=max_source_facts_tokens_per_observation,
+                            min_score=effective_min_score,
+                            min_relative_to_top=effective_min_relative_to_top,
+                            max_observations=effective_max_observations,
                         )
                         break  # Success - exit retry loop
                     except Exception as e:
@@ -2834,6 +2837,9 @@ class MemoryEngine(MemoryEngineInterface):
         include_source_facts: bool = False,
         max_source_facts_tokens: int = 4096,
         max_source_facts_tokens_per_observation: int = -1,
+        min_score: float | None = None,
+        min_relative_to_top: float | None = None,
+        max_observations: int | None = None,
     ) -> RecallResultModel:
         """
         Search implementation with modular retrieval and reranking.
@@ -3233,9 +3239,9 @@ class MemoryEngine(MemoryEngineInterface):
                 before_gate_count = len(scored_results)
                 scored_results = apply_retrieval_candidate_gates(
                     scored_results,
-                    min_score=effective_min_score,
-                    min_relative_to_top=effective_min_relative_to_top,
-                    max_by_fact_type={"observation": effective_max_observations},
+                    min_score=min_score,
+                    min_relative_to_top=min_relative_to_top,
+                    max_by_fact_type={"observation": max_observations},
                 )
                 gated_count = before_gate_count - len(scored_results)
                 log_buffer.append("  [4.6] Combined scoring: ce * recency_boost(0.2) * temporal_boost(0.2)")
